@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "babylonjs-angular-github-starter": {
+    "babylon-lite-angular-github-starter": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -30,7 +30,6 @@
           },
           "configurations": {
             "production": {
-              "baseHref": "/babylon-lite-angular-github-starter/",
               "budgets": [
                 {
                   "type": "initial",
@@ -57,10 +56,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "babylonjs-angular-github-starter:build:production"
+              "buildTarget": "babylon-lite-angular-github-starter:build:production"
             },
             "development": {
-              "buildTarget": "babylonjs-angular-github-starter:build:development"
+              "buildTarget": "babylon-lite-angular-github-starter:build:development"
             }
           },
           "defaultConfiguration": "development"
