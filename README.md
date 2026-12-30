@@ -56,6 +56,14 @@ This builds the project with source maps and writes a report made with [Sonda](h
 ng test
 ```
 
+## Running the browser test
+
+`npm run test:e2e` builds the app, opens it in a real browser and checks that the 3D scene appears. Before the first run, install the browser with `npx playwright install chromium`. Babylon Lite needs WebGPU, which the test renders in software, so it needs no graphics card. The same test runs for every pull request and before every deployment.
+
+## Automatic dependency updates
+
+[Dependabot](https://github.com/dependabot) creates pull requests for outdated dependencies. In your own project, updates are not merged automatically. To let `.github/workflows/pull-request.yml` merge minor and patch updates as soon as all workflows succeed, open **Settings** → **Secrets and variables** → **Actions** → **Variables** and create the variable `DEPENDABOT_AUTO_MERGE` with the value `true`.
+
 ## Deployment to GitHub Pages
 
 Every push to the default branch is tested, built and published by `.github/workflows/publish-to-pages.yml`. To enable it, open **Settings** → **Pages** in your repository and select **GitHub Actions** as the source.

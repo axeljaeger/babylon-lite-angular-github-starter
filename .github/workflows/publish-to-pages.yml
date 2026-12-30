@@ -28,9 +28,16 @@ jobs:
         with:
           path: "dist/babylon-lite-angular-github-starter/browser"
 
+  browser-test:
+    # Pull requests run this test in pull-request.yml
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    uses: ./.github/workflows/browser-test.yml
+    permissions:
+      contents: read
+
   deploy:
-    # Add a dependency to the build job
-    needs: build
+    # Publish only if the build and the browser test succeed
+    needs: [build, browser-test]
     # Other branches are only built and tested, not published
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
 

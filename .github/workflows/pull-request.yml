@@ -1,0 +1,56 @@
+name: Pull request
+
+on: pull_request
+
+jobs:
+  browser-test:
+    uses: ./.github/workflows/browser-test.yml
+    permissions:
+      contents: read
+
+  # Merges minor and patch updates from Dependabot, but only if all workflows of the pull request succeed.
+  # In your own project this is off, until you create the repository variable DEPENDABOT_AUTO_MERGE with the value true.
+  dependabot-auto-merge:
+    needs: browser-test
+    if: >-
+      github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]' &&
+      (github.repository == 'axeljaeger/babylon-lite-angular-github-starter' || vars.DEPENDABOT_AUTO_MERGE == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to merge
+      pull-requests: read # to read the commits of the pull request
+      checks: read # to wait for the other workflows
+      actions: write # to start the deployment
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_REF: ${{ github.base_ref }}
+    steps:
+      # For a group of updates, this is the biggest update of the group
+      - name: Read kind of update
+        id: update
+        uses: dependabot/fetch-metadata@v3
+      - name: Merge when all other workflows succeeded
+        # The token of a workflow must not change other workflows, so updates of GitHub Actions stay manual
+        if: >-
+          steps.update.outputs.package-ecosystem != 'github_actions' &&
+          (steps.update.outputs.update-type == 'version-update:semver-minor' ||
+          steps.update.outputs.update-type == 'version-update:semver-patch')
+        run: |
+          runs=$(gh run list --commit "$HEAD_SHA" --limit 100 --json databaseId \
+            --jq ".[].databaseId | select(. != $GITHUB_RUN_ID)")
+          for run in $runs; do
+            gh run watch "$run" --exit-status --interval 15 > /dev/null ||
+              { echo "::error::Not merged, because workflow run $run did not succeed"; exit 1; }
+          done
+
+          merge() {
+            gh api -X PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge" -f merge_method=squash -f sha="$HEAD_SHA"
+          }
+          # The first attempt can fail if another update was merged at the same moment
+          merge || { sleep 30; merge; }
+
+          # A merge with the token of a workflow does not start other workflows
+          gh workflow run publish-to-pages.yml --ref "$BASE_REF"
