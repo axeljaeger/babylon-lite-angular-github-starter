@@ -16,7 +16,9 @@ async function sphereColor(page: Page) {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-test('shows the 3D scene and changes the color of the sphere', async ({ page }) => {
+test('shows the 3D scene and changes the color of the sphere', async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -26,7 +28,7 @@ test('shows the 3D scene and changes the color of the sphere', async ({ page }) 
   await page.goto('/');
   await expect.poll(() => sphereColor(page)).toBe('red');
 
-  await page.locator('label.blue').click();
+  await page.getByText('B', { exact: true }).click();
   await expect.poll(() => sphereColor(page)).toBe('blue');
 
   expect(errors).toEqual([]);

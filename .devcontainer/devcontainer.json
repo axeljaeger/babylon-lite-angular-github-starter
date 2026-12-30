@@ -1,27 +1,20 @@
 {
   "name": "Babylon Lite Angular Starter",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
-    "features": {
-    "ghcr.io/devcontainers/features/node:1": {
-      "version": "24.15.0"
-    }
-  },
   "customizations": {
     "codespaces": {
       "openFiles": ["README.md", "src/app/app.ts"]
     },
     "vscode": {
-      "extensions": [
-        "angular.ng-template"
-      ]
+      "extensions": ["angular.ng-template", "biomejs.biome"]
     }
   },
   "forwardPorts": [4200],
-  "postCreateCommand": "npm install",
+  "postCreateCommand": "npm ci",
   "postStartCommand": "npm start",
   "portsAttributes": {
     "4200": {
-      "label": "Angular dev server",
+      "label": "Dev server",
       "onAutoForward": "openPreview"
     }
   },

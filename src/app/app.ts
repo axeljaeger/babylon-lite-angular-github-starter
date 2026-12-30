@@ -1,6 +1,6 @@
-import { Component, model, viewChild } from '@angular/core';
-import { BabylonCanvas } from './BabylonCanvas';
-import { type PresetColor, Sidebar } from './sidebar/sidebar';
+import { Component, signal } from '@angular/core';
+import { BabylonCanvas } from './babylon-canvas';
+import { type ColorPreset, Sidebar } from './sidebar/sidebar';
 
 @Component({
   selector: 'app-root',
@@ -9,6 +9,5 @@ import { type PresetColor, Sidebar } from './sidebar/sidebar';
   styleUrl: './app.css',
 })
 export class App {
-  protected readonly babylon = viewChild.required(BabylonCanvas);
-  protected readonly color = model<PresetColor>('red');
+  protected readonly color = signal<ColorPreset>('red');
 }

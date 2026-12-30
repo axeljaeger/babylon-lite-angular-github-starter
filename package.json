@@ -7,20 +7,11 @@
     "build": "ng build",
     "build:analyze": "ng build --source-map --stats-json && sonda-angular --no-open --gzip --outputDir=dist --filename=bundle-report",
     "watch": "ng build --watch --configuration development",
+    "lint": "biome lint",
+    "format": "biome format",
+    "format:fix": "biome format --fix",
     "test": "ng test",
     "test:e2e": "playwright test"
-  },
-  "prettier": {
-    "printWidth": 100,
-    "singleQuote": true,
-    "overrides": [
-      {
-        "files": "*.html",
-        "options": {
-          "parser": "angular"
-        }
-      }
-    ]
   },
   "private": true,
   "packageManager": "npm@11.6.0",
@@ -39,6 +30,7 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "22.3.2",
     "@angular/compiler-cli": "22.3.4",
+    "@biomejs/biome": "2.6.12",
     "@playwright/test": "^1.66.1",
     "jsdom": "^31.3.0",
     "sonda": "^0.15.0",
