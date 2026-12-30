@@ -1,5 +1,6 @@
-// Prints a Markdown table with the bundle size of a build, compared to another build if there is one.
-// Usage: node bundle-size.mjs <build directory> [<build directory to compare with>]
+// Prints Markdown tables with the bundle size of a build, compared to another build if there is one.
+// Usage: node bundle-size.mjs <build directory> <stats file> [<build directory> <stats file> to compare with]
+// The stats file is the JSON report of Sonda or the stats file of the Angular CLI.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -41,6 +42,35 @@ function measure(directory) {
   return sizes;
 }
 
+function getPackageName(path) {
+  const [, name] = path.match(/.*node_modules\/((?:@[^/]+\/)?[^/]+)/) ?? [];
+  if (name) return `\`${name}\``;
+  return path.startsWith('src/') ? 'App' : 'Other';
+}
+
+// Returns the bytes that each package contributes to the bundle, after tree-shaking and minification
+function measurePackages(statsFile) {
+  const stats = JSON.parse(readFileSync(statsFile, 'utf8'));
+  const modules = stats.outputs
+    ? Object.entries(stats.outputs)
+        .filter(([name]) => name.endsWith('.js'))
+        .flatMap(([, output]) => {
+          // Angular optimizes the files again after measuring the modules, so scale them to the final size
+          const inputs = Object.entries(output.inputs);
+          const sum = inputs.reduce((total, [, input]) => total + input.bytesInOutput, 0);
+          return inputs.map(([path, input]) => [path, (input.bytesInOutput / sum) * output.bytes]);
+        })
+    : stats.resources
+        .filter((resource) => resource.kind === 'chunk')
+        .map((resource) => [resource.name, resource.uncompressed]);
+  const packages = new Map();
+  for (const [path, size] of modules) {
+    const name = getPackageName(path);
+    packages.set(name, (packages.get(name) ?? 0) + size);
+  }
+  return packages;
+}
+
 const formatSize = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
 
 function formatDelta(now, before) {
@@ -53,9 +83,11 @@ function formatDelta(now, before) {
   return `${sign}${size}${percent}`;
 }
 
-const [directory, baseDirectory] = process.argv.slice(2);
+const [directory, statsFile, baseDirectory, baseStatsFile] = process.argv.slice(2);
 const sizes = measure(directory);
 const base = baseDirectory && existsSync(join(baseDirectory, 'index.html')) ? measure(baseDirectory) : null;
+const packages = measurePackages(statsFile);
+const basePackages = baseStatsFile && existsSync(baseStatsFile) ? measurePackages(baseStatsFile) : null;
 
 const lines = base
   ? ['| | Size | Change | Gzip | Change |', '| :-- | --: | --: | --: | --: |']
@@ -73,4 +105,18 @@ for (const [group, label] of [
   lines.push(`| ${cells.join(' | ')} |`);
 }
 if (!base) lines.push('', 'The target branch could not be built, so there is no comparison.');
+
+lines.push(
+  '',
+  ...(basePackages
+    ? ['| Package | Size | Change |', '| :-- | --: | --: |']
+    : ['| Package | Size |', '| :-- | --: |']),
+);
+const names = [...new Set([...packages.keys(), ...(basePackages?.keys() ?? [])])];
+for (const name of names.sort((a, b) => (packages.get(b) ?? 0) - (packages.get(a) ?? 0))) {
+  const size = Math.round(packages.get(name) ?? 0);
+  const cells = [name, formatSize(size)];
+  if (basePackages) cells.push(formatDelta(size, Math.round(basePackages.get(name) ?? 0)));
+  lines.push(`| ${cells.join(' | ')} |`);
+}
 console.log(lines.join('\n'));

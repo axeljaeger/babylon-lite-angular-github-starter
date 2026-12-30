@@ -13,6 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      DIST: dist/babylon-lite-angular-github-starter/browser
+      STATS: dist/babylon-lite-angular-github-starter/browser-stats.json
     outputs:
       report-url: ${{ steps.upload.outputs.artifact-url }}
       sizes: ${{ steps.sizes.outputs.sizes }}
@@ -42,7 +45,9 @@ jobs:
           if-no-files-found: error
       # The sizes are measured without source maps, like in the published build
       - name: Build pull request
-        run: npm run build
+        run: |
+          mv "$STATS" "$RUNNER_TEMP/stats.json"
+          npm run build
       # If the target branch does not build, the sizes are shown without a comparison
       - name: Build target branch
         continue-on-error: true
@@ -50,17 +55,19 @@ jobs:
           git worktree add "$RUNNER_TEMP/base" HEAD^1
           cd "$RUNNER_TEMP/base"
           npm ci
+          npm run build:analyze
+          mv "$STATS" "$RUNNER_TEMP/base-stats.json"
           npm run build
       - name: Compare sizes
         id: sizes
         run: |
           {
             echo "sizes<<END_OF_SIZES"
-            node .github/scripts/bundle-size.mjs "$DIST" "$RUNNER_TEMP/base/$DIST"
+            node .github/scripts/bundle-size.mjs \
+              "$DIST" "$RUNNER_TEMP/stats.json" \
+              "$RUNNER_TEMP/base/$DIST" "$RUNNER_TEMP/base-stats.json"
             echo "END_OF_SIZES"
           } >> "$GITHUB_OUTPUT"
-        env:
-          DIST: dist/babylon-lite-angular-github-starter/browser
       - name: Write job summary
         run: printf '%s\n\n[Open bundle report](%s)\n' "$SIZES" "$REPORT_URL" >> "$GITHUB_STEP_SUMMARY"
         env:
