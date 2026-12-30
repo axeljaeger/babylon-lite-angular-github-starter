@@ -36,6 +36,11 @@
   text-align: right;
 }
 
+/* Keeps the colors in one row, whatever the font */
+.colors {
+  display: flex;
+}
+
 .color {
   padding: 0 0.7rem;
   font-weight: bold;
