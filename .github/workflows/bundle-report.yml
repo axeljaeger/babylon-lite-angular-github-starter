@@ -1,7 +1,7 @@
 name: Bundle report
 
 # Builds the app with source maps, attaches an HTML report about the bundle size to the workflow run
-# and comments the size on the pull request
+# and shows it on the pull request: the sizes in a comment, the report in the Artifacts tab
 on: pull_request
 
 concurrency:
@@ -74,14 +74,29 @@ jobs:
           REPORT_URL: ${{ steps.upload.outputs.artifact-url }}
 
   # Runs separately, so that code from the pull request never gets write access
-  comment:
+  publish:
     needs: report
     # Pull requests from forks only get a read-only token
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
+      - name: Download bundle report
+        uses: actions/download-artifact@v8
+        with:
+          name: bundle-report.html
+      # The Artifacts tab is a public preview, which everyone has to enable under "Feature preview" to see it
+      - name: Show report in Artifacts tab
+        continue-on-error: true
+        run: |
+          jq -n --rawfile body bundle-report.html --arg commit "$HEAD_SHA" \
+            '{type: "embedded_html", body: $body, commit_oid: $commit}' |
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/artifacts/bundle-report" --input - --silent
       - name: Create or update comment
         run: |
           marker="<!-- bundle-report -->"
@@ -95,9 +110,6 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -f body="$body" --silent
           fi
         env:
-          GH_TOKEN: ${{ github.token }}
           SIZES: ${{ needs.report.outputs.sizes }}
           REPORT_URL: ${{ needs.report.outputs.report-url }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_REF: ${{ github.base_ref }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
