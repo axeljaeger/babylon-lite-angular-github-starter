@@ -6,7 +6,7 @@ on: pull_request
 
 jobs:
   bundle-report:
-    uses: axeljaeger/bundle-report-action/.github/workflows/bundle-report.yml@claude/project-thread-xw2d0g
+    uses: axeljaeger/bundle-report-action/.github/workflows/bundle-report.yml@v1
     permissions:
       contents: read
       pull-requests: write
