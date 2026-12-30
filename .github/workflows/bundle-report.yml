@@ -102,7 +102,7 @@ jobs:
       - name: Create or update comment
         run: |
           marker="<!-- bundle-report -->"
-          body=$(printf '%s\n### Bundle size\n\n%s\n\n[Open bundle report](%s) · Commit %s compared to `%s`' \
+          body=$(printf '%s\n### Bundle size\n\n%s\n\n[Open bundle report](%s) · %s compared to `%s`' \
             "$marker" "$SIZES" "$REPORT_URL" "$HEAD_SHA" "$BASE_REF")
           comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
             --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)

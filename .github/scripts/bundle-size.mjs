@@ -1,10 +1,11 @@
-// Prints Markdown tables with the bundle size of a build, compared to another build if there is one.
+// Prints the bundle size of a build as Markdown, compared to another build if there is one.
 // Usage: node bundle-size.mjs <build directory> <stats file> [<build directory> <stats file> to compare with]
 // The stats file is the JSON report of Sonda or the stats file of the Angular CLI.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
+const BAR_LENGTH = 20;
 const EXTENSIONS = ['.js', '.css', '.wasm'];
 
 // Follows index.html and static imports. Everything else is only loaded when it is needed.
@@ -90,34 +91,58 @@ const base = baseDirectory && existsSync(join(baseDirectory, 'index.html')) ? me
 const packages = measurePackages(statsFile);
 const basePackages = baseStatsFile && existsSync(baseStatsFile) ? measurePackages(baseStatsFile) : null;
 
-const lines = base
-  ? ['| | Size | Change | Gzip | Change |', '| :-- | --: | --: | --: | --: |']
-  : ['| | Size | Gzip |', '| :-- | --: | --: |'];
+const packageNames = [...new Set([...packages.keys(), ...(basePackages?.keys() ?? [])])].sort(
+  (a, b) => (packages.get(b) ?? 0) - (packages.get(a) ?? 0),
+);
+
+// Draws all packages as one bar of colored squares. Packages too small for a square are combined.
+function formatBar() {
+  const total = [...packages.values()].reduce((sum, size) => sum + size, 0);
+  const colors = ['🟦', '🟪', '🟧', '🟨', '🟫'];
+  const parts = packageNames
+    .slice(0, colors.length)
+    .map((name, index) => ({ name, color: colors[index], share: (packages.get(name) ?? 0) / total }))
+    .filter(({ share }) => Math.round(share * BAR_LENGTH) > 0);
+  const rest = 1 - parts.reduce((sum, { share }) => sum + share, 0);
+  if (rest > 0.005) parts.push({ name: 'Rest', color: '⬜', share: rest });
+  const squares = parts.map(({ share }) => Math.max(1, Math.round(share * BAR_LENGTH)));
+  squares[0] += BAR_LENGTH - squares.reduce((sum, count) => sum + count, 0);
+  return [
+    `${parts.map(({ color }, index) => color.repeat(squares[index])).join('')}<br>`,
+    parts.map(({ name, color, share }) => `${color} ${name} ${Math.round(share * 100)} %`).join(' · '),
+  ];
+}
+
+const formatCell = (now, before) =>
+  before === undefined ? formatSize(now) : `${formatSize(now)} ${formatDelta(now, before)}`;
+
+const lines = ['| | Size | Gzip |', '| :-- | :-- | :-- |'];
 for (const [group, label] of [
   ['initial', 'Initial load'],
-  ['lazy', 'Loaded on demand'],
+  ['lazy', 'On demand'],
   ['total', '**Total**'],
 ]) {
-  const cells = [label];
-  for (const unit of ['raw', 'gzip']) {
-    cells.push(formatSize(sizes[group][unit]));
-    if (base) cells.push(formatDelta(sizes[group][unit], base[group][unit]));
-  }
-  lines.push(`| ${cells.join(' | ')} |`);
+  const cells = ['raw', 'gzip'].map((unit) => formatCell(sizes[group][unit], base?.[group][unit]));
+  lines.push(`| ${[label, ...cells].join(' | ')} |`);
 }
 if (!base) lines.push('', 'The target branch could not be built, so there is no comparison.');
 
+const rows = packageNames.map((name) => {
+  const size = Math.round(packages.get(name) ?? 0);
+  const baseSize = basePackages ? Math.round(basePackages.get(name) ?? 0) : undefined;
+  return { changed: baseSize !== undefined && size !== baseSize, text: `| ${name} | ${formatCell(size, baseSize)} |` };
+});
+const changed = basePackages ? `, ${rows.filter((row) => row.changed).length} changed` : '';
 lines.push(
   '',
-  ...(basePackages
-    ? ['| Package | Size | Change |', '| :-- | --: | --: |']
-    : ['| Package | Size |', '| :-- | --: |']),
+  ...formatBar(),
+  '',
+  `<details><summary>${rows.length} packages${changed}</summary>`,
+  '',
+  '| Package | Size |',
+  '| :-- | :-- |',
+  ...rows.map((row) => row.text),
+  '',
+  '</details>',
 );
-const names = [...new Set([...packages.keys(), ...(basePackages?.keys() ?? [])])];
-for (const name of names.sort((a, b) => (packages.get(b) ?? 0) - (packages.get(a) ?? 0))) {
-  const size = Math.round(packages.get(name) ?? 0);
-  const cells = [name, formatSize(size)];
-  if (basePackages) cells.push(formatDelta(size, Math.round(basePackages.get(name) ?? 0)));
-  lines.push(`| ${cells.join(' | ')} |`);
-}
 console.log(lines.join('\n'));
