@@ -48,7 +48,7 @@ This will compile your project and store the build artifacts in the `dist/` dire
 npm run build:analyze
 ```
 
-This builds the project with source maps and writes a report made with [Sonda](https://sonda.dev/) to `dist/bundle-report.html`. For every pull request, `.github/workflows/bundle-report.yml` creates the same report. A comment on the pull request shows the sizes, the changes compared to the target branch and a link to the report. The report is also in the **Artifacts** tab of the pull request, once you enable **Pull Request Artifacts** in the feature preview of your GitHub account.
+This builds the project with source maps and writes a report made with [Sonda](https://sonda.dev/) to `dist/bundle-report.html`. For every pull request, `.github/workflows/bundle-report.yml` creates the same report with [bundle-report-action](https://github.com/axeljaeger/bundle-report-action). A comment on the pull request shows the sizes, the changes compared to the target branch and a link to the report. The report is also in the **Artifacts** tab of the pull request, once you enable **Pull Request Artifacts** in the feature preview of your GitHub account.
 
 ## Running unit tests
 

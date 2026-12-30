@@ -1,117 +1,15 @@
 name: Bundle report
 
-# Builds the app with source maps, attaches an HTML report about the bundle size to the workflow run
-# and shows it on the pull request: the sizes in a comment, the report in the Artifacts tab
+# Shows on every pull request how it changes the bundle size.
+# See https://github.com/axeljaeger/bundle-report-action
 on: pull_request
 
-concurrency:
-  group: bundle-report-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
-  report:
-    runs-on: ubuntu-latest
+  bundle-report:
+    uses: axeljaeger/bundle-report-action/.github/workflows/bundle-report.yml@claude/project-thread-xw2d0g
     permissions:
       contents: read
-    env:
-      DIST: dist/babylon-lite-angular-github-starter/browser
-      STATS: dist/babylon-lite-angular-github-starter/browser-stats.json
-    outputs:
-      report-url: ${{ steps.upload.outputs.artifact-url }}
-      sizes: ${{ steps.sizes.outputs.sizes }}
-    steps:
-      # Checks out the merge of the pull request into the target branch, whose first parent is the target branch
-      - name: Check out repository code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: "npm"
-      - name: Install dependencies
-        run: npm ci
-      - name: Build bundle report
-        run: |
-          npm run build:analyze
-          node .github/scripts/embed-report.mjs dist/bundle-report.html
-      # Without zipping, the report opens directly in the browser
-      - name: Upload bundle report
-        id: upload
-        uses: actions/upload-artifact@v7
-        with:
-          path: "dist/bundle-report.html"
-          archive: false
-          if-no-files-found: error
-      # The sizes are measured without source maps, like in the published build
-      - name: Build pull request
-        run: |
-          mv "$STATS" "$RUNNER_TEMP/stats.json"
-          npm run build
-      # If the target branch does not build, the sizes are shown without a comparison
-      - name: Build target branch
-        continue-on-error: true
-        run: |
-          git worktree add "$RUNNER_TEMP/base" HEAD^1
-          cd "$RUNNER_TEMP/base"
-          npm ci
-          (npm run build:analyze && mv "$STATS" "$RUNNER_TEMP/base-stats.json") || echo "No package sizes to compare with"
-          npm run build
-      - name: Compare sizes
-        id: sizes
-        run: |
-          {
-            echo "sizes<<END_OF_SIZES"
-            node .github/scripts/bundle-size.mjs \
-              "$DIST" "$RUNNER_TEMP/stats.json" \
-              "$RUNNER_TEMP/base/$DIST" "$RUNNER_TEMP/base-stats.json"
-            echo "END_OF_SIZES"
-          } >> "$GITHUB_OUTPUT"
-      - name: Write job summary
-        run: printf '%s\n\n[Open bundle report](%s)\n' "$SIZES" "$REPORT_URL" >> "$GITHUB_STEP_SUMMARY"
-        env:
-          SIZES: ${{ steps.sizes.outputs.sizes }}
-          REPORT_URL: ${{ steps.upload.outputs.artifact-url }}
-
-  # Runs separately, so that code from the pull request never gets write access
-  publish:
-    needs: report
-    # Pull requests from forks only get a read-only token
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
       pull-requests: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-    steps:
-      - name: Download bundle report
-        uses: actions/download-artifact@v8
-        with:
-          name: bundle-report.html
-      # The Artifacts tab is a public preview, which everyone has to enable under "Feature preview" to see it
-      - name: Show report in Artifacts tab
-        continue-on-error: true
-        run: |
-          jq -n --rawfile body bundle-report.html --arg commit "$HEAD_SHA" \
-            '{type: "embedded_html", body: $body, commit_oid: $commit}' |
-            gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/artifacts/bundle-report" --input - --silent
-      - name: Create or update comment
-        run: |
-          marker="<!-- bundle-report -->"
-          body=$(printf '%s\n### Bundle size\n\n%s\n\n[Open bundle report](%s) · %s compared to `%s`' \
-            "$marker" "$SIZES" "$REPORT_URL" "$HEAD_SHA" "$BASE_REF")
-          comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
-            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
-          if [ -n "$comment_id" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -f body="$body" --silent
-          else
-            gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -f body="$body" --silent
-          fi
-        env:
-          SIZES: ${{ needs.report.outputs.sizes }}
-          REPORT_URL: ${{ needs.report.outputs.report-url }}
-          BASE_REF: ${{ github.base_ref }}
+    with:
+      dist: dist/babylon-lite-angular-github-starter/browser
+      stats: dist/babylon-lite-angular-github-starter/browser-stats.json
