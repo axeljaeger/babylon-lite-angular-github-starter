@@ -58,7 +58,7 @@ function measurePackages(statsFile) {
           // Angular optimizes the files again after measuring the modules, so scale them to the final size
           const inputs = Object.entries(output.inputs);
           const sum = inputs.reduce((total, [, input]) => total + input.bytesInOutput, 0);
-          return inputs.map(([path, input]) => [path, (input.bytesInOutput / sum) * output.bytes]);
+          return inputs.map(([path, input]) => [path, (input.bytesInOutput / (sum || 1)) * output.bytes]);
         })
     : stats.resources
         .filter((resource) => resource.kind === 'chunk')
