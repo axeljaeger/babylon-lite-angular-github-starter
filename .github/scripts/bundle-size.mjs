@@ -77,10 +77,11 @@ function formatDelta(now, before) {
   const delta = now - before;
   if (delta === 0) return '±0';
   const sign = delta > 0 ? '+' : '−';
+  const color = delta > 0 ? '🔴' : '🟢';
   const size = Math.abs(delta) < 1000 ? `${Math.abs(delta)} B` : formatSize(Math.abs(delta));
   const relative = before > 0 ? (Math.abs(delta) / before) * 100 : 0;
   const percent = relative >= 0.05 ? ` (${sign}${relative.toFixed(1)} %)` : '';
-  return `${sign}${size}${percent}`;
+  return `${color} ${sign}${size}${percent}`;
 }
 
 const [directory, statsFile, baseDirectory, baseStatsFile] = process.argv.slice(2);
