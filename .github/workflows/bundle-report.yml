@@ -55,8 +55,7 @@ jobs:
           git worktree add "$RUNNER_TEMP/base" HEAD^1
           cd "$RUNNER_TEMP/base"
           npm ci
-          npm run build:analyze
-          mv "$STATS" "$RUNNER_TEMP/base-stats.json"
+          (npm run build:analyze && mv "$STATS" "$RUNNER_TEMP/base-stats.json") || echo "No package sizes to compare with"
           npm run build
       - name: Compare sizes
         id: sizes
