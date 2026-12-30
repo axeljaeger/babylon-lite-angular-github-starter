@@ -116,13 +116,12 @@ function formatBar() {
 const formatCell = (now, before) =>
   before === undefined ? formatSize(now) : `${formatSize(now)} ${formatDelta(now, before)}`;
 
-const lines = ['| | Size | Gzip |', '| :-- | :-- | :-- |'];
-for (const [group, label] of [
-  ['initial', 'Initial load'],
-  ['lazy', 'On demand'],
-  ['total', '**Total**'],
+const lines = ['| | Initial load | On demand | Total |', '| :-- | :-- | :-- | :-- |'];
+for (const [unit, label] of [
+  ['raw', 'Size'],
+  ['gzip', 'Gzip'],
 ]) {
-  const cells = ['raw', 'gzip'].map((unit) => formatCell(sizes[group][unit], base?.[group][unit]));
+  const cells = ['initial', 'lazy', 'total'].map((group) => formatCell(sizes[group][unit], base?.[group][unit]));
   lines.push(`| ${[label, ...cells].join(' | ')} |`);
 }
 if (!base) lines.push('', 'The target branch could not be built, so there is no comparison.');
