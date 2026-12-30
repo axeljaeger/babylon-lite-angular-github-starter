@@ -1,5 +1,5 @@
-<canvas babylonCanvas [(color)]="color"></canvas>
-<details sidebar [fps]="babylon().fps()" (resetCamera)="babylon().resetCamera()" [(color)]="color" open></details>
-@if (babylon().error(); as error) {
+<canvas babylonCanvas #babylon="babylonCanvas" [color]="color()"></canvas>
+<details sidebar open [(color)]="color" [fps]="babylon.fps()" (resetCamera)="babylon.resetCamera()"></details>
+@if (babylon.error(); as error) {
   <p class="webgpu-warning">{{ error }}</p>
 }
