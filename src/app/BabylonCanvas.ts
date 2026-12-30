@@ -163,6 +163,9 @@ export class BabylonCanvas implements OnInit, OnDestroy {
     if (!this.camera) {
       return;
     }
-    Object.assign(this.camera, initialCamera)
+    const { alpha, beta, radius, target } = initialCamera;
+    Object.assign(this.camera, { alpha, beta, radius });
+    // Copy the coordinates. Assigning the object would let panning change initialCamera.
+    Object.assign(this.camera.target, target);
   }
 }

@@ -41,3 +41,16 @@ ng build
 ```
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+
+## Running unit tests
+
+```bash
+ng test
+```
+
+## Deployment to GitHub Pages
+
+Every push to the default branch is tested, built and published by `.github/workflows/publish-to-pages.yml`. To enable it, open **Settings** → **Pages** in your repository and select **GitHub Actions** as the source.
+
+The workflow uses the repository name as base path, so a project created from this template needs no change. If you publish to a custom domain or to a `<user>.github.io` repository, set `--base-href "/"` in the workflow.
+

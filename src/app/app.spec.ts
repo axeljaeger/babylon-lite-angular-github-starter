@@ -1,12 +1,22 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 
+// jsdom does not implement ResizeObserver
+class ResizeObserverStub implements ResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
 describe('App', () => {
   beforeEach(async () => {
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
     await TestBed.configureTestingModule({
       imports: [App],
     }).compileComponents();
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
