@@ -1,7 +1,7 @@
 name: Bundle report
 
 # Shows on every pull request how it changes the bundle size.
-# See https://github.com/axeljaeger/bundle-report-action
+# Runs the scripts "build" and "build:analyze" from package.json, see https://github.com/axeljaeger/bundle-report-action
 on: pull_request
 
 jobs:
