@@ -10,9 +10,9 @@ import {
 } from '@angular/core';
 import {
   addToScene,
-  attachFreeControl,
+  attachControl,
+  createArcRotateCamera,
   createEngine,
-  createFreeCamera,
   createGround,
   createHemisphericLight,
   createSceneContext,
@@ -29,9 +29,6 @@ import {
   stopEngine,
 } from '@babylonjs/lite';
 import type { ColorPreset } from './sidebar/sidebar';
-
-const initialCameraPosition = { x: 0, y: 5, z: -10 };
-const initialCameraTarget = { x: 0, y: 0, z: 0 };
 
 const colorLookup: Record<ColorPreset, [number, number, number]> = {
   red: [1, 0, 0],
@@ -95,15 +92,16 @@ export class BabylonCanvas implements OnInit, OnDestroy {
 
   public resetCamera(): void {
     if (!this.scene) return;
-    // The camera remembers its direction internally, so a new one is the reliable way to reset it
+    // A new camera also drops a movement that is still slowing down
     this.detachCameraControl?.();
-    const camera = createFreeCamera(initialCameraPosition, initialCameraTarget);
+    // Orbits the center of the sphere
+    const camera = createArcRotateCamera(-Math.PI / 2, Math.PI / 3, 10, {
+      x: 0,
+      y: 1,
+      z: 0,
+    });
     this.scene.camera = camera;
-    this.detachCameraControl = attachFreeControl(
-      camera,
-      this.canvas,
-      this.scene,
-    );
+    this.detachCameraControl = attachControl(camera, this.canvas, this.scene);
   }
 
   private async createScene(): Promise<void> {
