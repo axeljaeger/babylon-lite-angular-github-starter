@@ -42,6 +42,14 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+## Analyzing the bundle size
+
+```bash
+npm run build:analyze
+```
+
+This builds the project with source maps and writes a report made with [Sonda](https://sonda.dev/) to `dist/bundle-report.html`. For every pull request, `.github/workflows/bundle-report.yml` creates the same report. To open it, follow the link in the summary of the **Bundle report** workflow run.
+
 ## Running unit tests
 
 ```bash

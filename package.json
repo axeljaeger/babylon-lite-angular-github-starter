@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:analyze": "ng build --source-map --stats-json && sonda-angular --no-open --gzip --outputDir=dist --filename=bundle-report",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
@@ -38,6 +39,7 @@
     "@angular/cli": "22.3.2",
     "@angular/compiler-cli": "22.3.4",
     "jsdom": "^31.3.0",
+    "sonda": "^0.15.0",
     "typescript": "6.0.3",
     "vitest": "^5.1.2"
   }
